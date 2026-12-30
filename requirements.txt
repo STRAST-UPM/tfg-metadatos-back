@@ -1,4 +1,6 @@
-# contenido nuevo respecto al de pilar: las dos librerías que necesita la API
+# contenido nuevo respecto al de pilar: las librerías que necesita la API
 
 fastapi
 uvicorn
+# para recibir archivos y formularios
+python-multipart
