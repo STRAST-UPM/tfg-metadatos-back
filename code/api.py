@@ -7,6 +7,7 @@
 #   /generar  -> "te doy un archivo, devuélveme sus metadatos"
 
 import tempfile
+import uuid
 from pathlib import Path
 from shutil import copyfileobj
 
@@ -36,16 +37,20 @@ def health():
     return {"status": "ok"}
 
 
-# Recibe el archivo y su dirección web.
+# Recibe el archivo y, si está publicado en algún sitio, su dirección web.
 # El código 422 significa "he entendido la petición, pero algo de lo enviado no vale".
 @app.post("/generar")
-def generar(archivo: UploadFile, url: str = Form()):
+def generar(archivo: UploadFile, url: str = Form("")):
     # 1. Comprobamos lo que nos han enviado
-    if not url.startswith(("http://", "https://")):
+    if url and not url.startswith(("http://", "https://")):
         raise HTTPException(422, "La dirección debe empezar por http:// o https://")
     nombre = Path((archivo.filename or "").replace("\\", "/")).name   # solo el nombre, sin carpetas
     if not nombre:
         raise HTTPException(422, "El archivo no tiene nombre")
+
+    # Cada dataset necesita un identificador único. Si está publicado, sirve su
+    # dirección; si no, creamos un código que no se repite.
+    identificador = url or f"urn:uuid:{uuid.uuid4()}"
 
     # 2. Guardamos el archivo en una carpeta que se borra sola al terminar, porque
     #    el generador necesita leerlo del disco, y le pedimos los metadatos.
@@ -54,7 +59,7 @@ def generar(archivo: UploadFile, url: str = Form()):
         with ruta.open("wb") as destino:
             copyfileobj(archivo.file, destino)
         try:
-            gestor, _ = generador.build_manager(ruta, dataset_url=url, dataset_id=url)
+            gestor, _ = generador.build_manager(ruta, dataset_url=identificador, dataset_id=identificador)
             metadatos = gestor.generate_jsonld()
         except Exception as error:   # por ejemplo, un archivo dañado
             raise HTTPException(422, f"No se ha podido leer el archivo: {error}") from error
@@ -64,6 +69,10 @@ def generar(archivo: UploadFile, url: str = Form()):
     for elemento in metadatos["@graph"]:
         elemento.pop("dct:issued", None)
         elemento.pop("dct:modified", None)
+        # Sin dirección web, tampoco decimos dónde se descarga: sería inventárselo
+        if not url:
+            for campo in ("dcat:accessURL", "dcat:downloadURL", "dcat:landingPage"):
+                elemento.pop(campo, None)
     corregir_tipos(metadatos)
 
     # 4. Devolvemos lo que la web va a mostrar
