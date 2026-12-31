@@ -13,6 +13,10 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# descarga las normas oficiales de DCAT-AP 3.0.1 (Comisión Europea)
+ADD https://raw.githubusercontent.com/SEMICeu/DCAT-AP/4470b8ea907b7eb9ec55ab22befd1ecd2210ff32/releases/3.0.1/html/shacl/shapes.ttl shacl/
+ADD https://raw.githubusercontent.com/SEMICeu/DCAT-AP/4470b8ea907b7eb9ec55ab22befd1ecd2210ff32/releases/3.0.1/html/shacl/shapes_recommended.ttl shacl/
+
 # Copia el código (el de Pilar + api.py)
 COPY code/ .
 

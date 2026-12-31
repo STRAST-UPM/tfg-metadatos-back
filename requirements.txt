@@ -2,5 +2,9 @@
 
 fastapi
 uvicorn
-# para recibir archivos y formularios
+# para recibir archivos desde la web
 python-multipart
+# para escribir los metadatos en otros formatos
+rdflib==7.6.0
+# para comprobar si cumplen las normas de DCAT-AP
+pyshacl==0.40.2
